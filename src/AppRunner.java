@@ -8,9 +8,7 @@ import java.util.Scanner;
 public class AppRunner {
 
     private final UniversalArray<Product> products = new UniversalArrayImpl<>();
-
-    private final CoinAcceptor coinAcceptor;
-
+    private final PaymentAcceptor paymentAcceptor;
     private static boolean isExit = false;
 
     private AppRunner() {
@@ -22,7 +20,7 @@ public class AppRunner {
                 new Mars(ActionLetter.F, 80),
                 new Pistachios(ActionLetter.G, 130)
         });
-        coinAcceptor = new CoinAcceptor(100);
+        paymentAcceptor = selectPaymentMethod();
     }
 
     public static void run() {
@@ -32,22 +30,45 @@ public class AppRunner {
         }
     }
 
+    private PaymentAcceptor selectPaymentMethod() {
+        while (true) {
+            try {
+                print("Выберите способ оплаты:");
+                print(" 1 - Монетоприемник (Баланс: 50)");
+                print(" 2 - Купюроприемник (Баланс: 200)");
+                String input = new Scanner(System.in).nextLine();
+                if (input == null) {
+                    continue;
+                }
+                String choice = input.trim();
+                if (choice.equals("1")) {
+                    return new CoinAcceptor(50);
+                } else if (choice.equals("2")) {
+                    return new CashAcceptor(200);
+                } else {
+                    print("Неверный выбор. Пожалуйста, введите 1 или 2.");
+                }
+            } catch (Exception e) {
+                print("Ошибка ввода. Попробуйте еще раз.");
+            }
+        }
+    }
+
     private void startSimulation() {
         print("В автомате доступны:");
         showProducts(products);
 
-        print("Монет на сумму: " + coinAcceptor.getAmount());
+        print("Текущий баланс: " + paymentAcceptor.getAmount());
 
         UniversalArray<Product> allowProducts = new UniversalArrayImpl<>();
         allowProducts.addAll(getAllowedProducts().toArray());
         chooseAction(allowProducts);
-
     }
 
     private UniversalArray<Product> getAllowedProducts() {
         UniversalArray<Product> allowProducts = new UniversalArrayImpl<>();
         for (int i = 0; i < products.size(); i++) {
-            if (coinAcceptor.getAmount() >= products.get(i).getPrice()) {
+            if (paymentAcceptor.getAmount() >= products.get(i).getPrice()) {
                 allowProducts.add(products.get(i));
             }
         }
@@ -57,24 +78,34 @@ public class AppRunner {
     private void chooseAction(UniversalArray<Product> products) {
         showActions(products);
         print(" h - Выйти");
-        String action = fromConsole().substring(0, 1);
+        String actionInput = fromConsole();
+        if (actionInput == null || actionInput.trim().isEmpty()) {
+            chooseAction(products);
+            return;
+        }
+        String action = actionInput.trim().substring(0, 1);
         try {
+            boolean processed = false;
             for (int i = 0; i < products.size(); i++) {
                 if (products.get(i).getActionLetter().equals(ActionLetter.valueOf(action.toUpperCase()))) {
-                    coinAcceptor.setAmount(coinAcceptor.getAmount() - products.get(i).getPrice());
+                    paymentAcceptor.setAmount(paymentAcceptor.getAmount() - products.get(i).getPrice());
                     print("Вы купили " + products.get(i).getName());
-                    break;
-                } else if ("h".equalsIgnoreCase(action)) {
-                    isExit = true;
+                    processed = true;
                     break;
                 }
             }
-        } catch (IllegalArgumentException e) {
-            print("Недопустимая буква. Попрбуйте еще раз.");
+            if (!processed) {
+                if ("h".equalsIgnoreCase(action)) {
+                    isExit = true;
+                } else {
+                    print("Недопустимая буква. Попробуйте еще раз.");
+                    chooseAction(products);
+                }
+            }
+        } catch (Exception e) {
+            print("Недопустимая буква. Попробуйте еще раз.");
             chooseAction(products);
         }
-
-
     }
 
     private void showActions(UniversalArray<Product> products) {
@@ -84,7 +115,17 @@ public class AppRunner {
     }
 
     private String fromConsole() {
-        return new Scanner(System.in).nextLine();
+        while (true) {
+            try {
+                Scanner scanner = new Scanner(System.in);
+                String line = scanner.nextLine();
+                if (line != null) {
+                    return line;
+                }
+            } catch (Exception e) {
+                print("Ошибка ввода. Повторите попытку.");
+            }
+        }
     }
 
     private void showProducts(UniversalArray<Product> products) {

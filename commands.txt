@@ -1,0 +1,10 @@
+git checkout home_work_25
+git add .
+git commit -m "Add PaymentAcceptor interface for strategy pattern"
+git commit -m "Create CashAcceptor class for bill payments"
+git commit -m "Refactor CoinAcceptor to implement PaymentAcceptor"
+git commit -m "Update AppRunner with secure dynamic payment selection"
+git commit -m "Add commands txt file with operation log"
+git checkout master
+git merge home_work_25
+git push origin master
